@@ -116,16 +116,22 @@ def build_two_metal_phantom(phantom_config, delta_voxel):
     raise ValueError(f"Unsupported two-metal phantom: {phantom_name}")
 
 
-def build_mono_reference_volume(plastic_mask, metal_mask_list, plastic_material, metal_materials, mono_energy_keV):
-    plastic_mu = utilities.get_effective_attenuation(
-        plastic_material["energies_src"], plastic_material["mu_mm"], mono_energy_keV
-    )
+def _get_spectrum_weighted_attenuation(material, spectrum):
+    weights = np.asarray(spectrum, dtype=float)
+    weight_sum = weights.sum()
+    if weight_sum <= 0:
+        raise ValueError("Spectrum weights must have a positive sum.")
+
+    normalized_weights = weights / weight_sum
+    return float(np.sum(material["mu_interp"] * normalized_weights))
+
+
+def build_spectral_reference_volume(plastic_mask, metal_mask_list, plastic_material, metal_materials, spectrum):
+    plastic_mu = _get_spectrum_weighted_attenuation(plastic_material, spectrum)
     reference_volume = plastic_mu * plastic_mask
 
     for metal_mask, metal_material in zip(metal_mask_list, metal_materials):
-        metal_mu = utilities.get_effective_attenuation(
-            metal_material["energies_src"], metal_material["mu_mm"], mono_energy_keV
-        )
+        metal_mu = _get_spectrum_weighted_attenuation(metal_material, spectrum)
         reference_volume += metal_mu * metal_mask
 
     return reference_volume
@@ -158,12 +164,12 @@ def run_cone_metal_simulation(
         mj.slice_viewer(plastic_mask, *metal_mask_list, title="Phantom Masks")
 
     mono_energy_keV = material_setup["mean_E"]
-    mono_reference_volume = build_mono_reference_volume(
+    mono_reference_volume = build_spectral_reference_volume(
         plastic_mask,
         metal_mask_list,
         material_setup["plastic"],
         material_setup["metals"],
-        mono_energy_keV,
+        material_setup["spectrum"],
     )
 
     plastic_path_length = ct_model.forward_project(plastic_mask)
