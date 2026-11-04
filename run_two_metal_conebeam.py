@@ -4,7 +4,7 @@ from simulation_common import run_cone_metal_simulation
 
 
 MATERIAL_CONFIG = {
-    "plastic_name": "C2H4",
+    "plastic_name": "PET",
     "metal_names": ["Ti", "Cu"],
     "tube_voltage": 90,
     "filter_material": "Al",
