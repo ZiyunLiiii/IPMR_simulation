@@ -1,7 +1,5 @@
 from pathlib import Path
 
-import mbirjax as mj
-import mbirjax.preprocess as mjp
 import numpy as np
 import yaml
 
@@ -41,6 +39,8 @@ def _prepare_material(material_name, config, energies_keV):
 
 
 def create_cone_model(ct_model_config):
+    import mbirjax as mj
+
     angles = np.linspace(
         0,
         2 * np.pi,
@@ -146,6 +146,11 @@ def run_cone_metal_simulation(
     output_config,
     is_two_metal
 ):
+    # mbirjax is imported inside the functions that use it, so that the 4D simulation, which
+    # uses mbirtorch, can use the material helpers of this module without mbirjax.
+    import mbirjax as mj
+    import mbirjax.preprocess as mjp
+
     material_setup = load_material_setup(
         material_config["plastic_name"],
         material_config["metal_names"],
